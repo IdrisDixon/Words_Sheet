@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>每日背单词</title>
+    <style>
+        :root {
+            --bg-color: #F7F9FC;
+            --primary-color: #6C5CE7;
+            --card-bg: #FFFFFF;
+            --text-main: #2D3436;
+            --text-sub: #74B9FF;
+            --success-bg: #E8F5E9;
+            --success-color: #2ECC71;
+            --btn-active: #FFEAA7;
+            --btn-active-text: #D63031;
+            --accent-blue: #E3F2FD;
+            --accent-green: #E8F8F5;
+            --zh-color: #8E8E93;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            flex: 1;
+        }
+
+        /* 看板样式 */
+        .dashboard {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow: 0 8px 16px rgba(108, 92, 231, 0.05);
+            border: 2px solid #EDF2F7;
+        }
+
+        .date-line {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .stats-line {
+            display: flex;
+            justify-content: space-around;
+            font-size: 0.95rem;
+            color: #636E72;
+        }
+
+        .stats-line span strong {
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+
+        /* 列表区域 */
+        .word-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* 单词卡片 */
+        .word-card {
+            background: var(--card-bg);
+            border-radius: 18px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.02);
+            border: 2px solid #EDF2F7;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .card-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .word-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .word-eng {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .word-pho {
+            font-size: 0.95rem;
+            color: #B2BEC3;
+        }
+
+        .status-btn {
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: none;
+            background-color: var(--accent-blue);
+            color: #0984E3;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        /* 中文释义折叠区 */
+        .word-zh-detail {
+            max-height: 0;
+            opacity: 0;
+            transition: all 0.3s ease;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #6C5CE7;
+            padding-top: 0;
+            border-top: 1px dashed transparent;
+            margin-top: 0;
+        }
+
+        /* 展开中文状态 */
+        .word-card.show-zh .word-zh-detail {
+            max-height: 40px;
+            opacity: 1;
+            padding-top: 10px;
+            margin-top: 10px;
+            border-top: 1px dashed #E4E7EB;
+        }
+
+        /* 已会状态样式 */
+        .word-card.learned {
+            background-color: var(--success-bg);
+            border-color: #C2E7D9;
+            transform: scale(0.98);
+            opacity: 0.8;
+        }
+
+        .word-card.learned .word-eng {
+            color: #27AE60;
+            text-decoration: line-through;
+        }
+
+        .word-card.learned .status-btn {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        /* 底部控制按钮 */
+        .action-area {
+            margin-top: 10px;
+            margin-bottom: 30px;
+        }
+
+        .primary-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 20px;
+            border: none;
+            background-color: #DFE6ED;
+            color: #A4B0BE;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: not-allowed;
+            box-shadow: 0 6px 0 #CED6E0;
+            transition: all 0.1s ease;
+        }
+
+        .primary-btn.ready {
+            background-color: #FFEAA7;
+            color: #D63031;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #FDCB6E;
+        }
+
+        .primary-btn.ready:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #FDCB6E;
+        }
+
+        /* 检验测试界面 */
+        .quiz-view {
+            display: none;
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 24px 16px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+            border: 2px solid #EDF2F7;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .quiz-mode-selector {
+            display: flex;
+            background: #F1F2F6;
+            padding: 4px;
+            border-radius: 12px;
+        }
+
+        .mode-tab {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #747D8C;
+            cursor: pointer;
+            border-radius: 10px;
+        }
+
+        .mode-tab.active {
+            background: white;
+            color: var(--primary-color);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .quiz-progress {
+            font-size: 0.9rem;
+            color: #A4B0BE;
+            text-align: center;
+        }
+
+        .quiz-question {
+            font-size: 2rem;
+            font-weight: bold;
+            text-align: center;
+            color: var(--primary-color);
+            margin: 10px 0;
+            word-break: break-all;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--bg-color);
+            border: 2px solid #E4E7EB;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+
+        .option-btn.correct {
+            background-color: var(--success-bg) !important;
+            border-color: var(--success-color) !important;
+            color: #27AE60 !important;
+        }
+
+        .option-btn.wrong {
+            background-color: #FFEBEE !important;
+            border-color: #FF7675 !important;
+            color: #C0392B !important;
+        }
+
+        /* 结果结算弹窗 */
+        .result-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        .result-box {
+            background: white;
+            border-radius: 24px;
+            padding: 30px 20px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-title {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #2ECC71;
+            margin-bottom: 12px;
+        }
+
+        .result-text {
+            color: #636E72;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        /* 署名 */
+        .footer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #CDD6DD;
+            margin-top: auto;
+            padding: 20px 0 10px 0;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div id="learning-view" style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="dashboard">
+                <div class="date-line" id="current-date">2026年--月--日</div>
+                <div class="stats-line">
+                    <span>待背诵：<strong id="count-unlearned">10</strong> 个</span>
+                    <span>已背诵：<strong id="count-learned">0</strong> 个</span>
+                </div>
+            </div>
+
+            <div
+                style="background: #FFF9E6; border: 2px dashed #FFEAA7; border-radius: 16px; padding: 12px; font-size: 0.9rem; color: #D63031; line-height: 1.5; text-align: left;">
+                <strong>💡 使用说明：</strong>点击单词卡片空白处会显示中文，点击标记已会会变成已经背诵了这个单词的状态。当10个单词都背诵完后可以检验。
+            </div>
+            <div class="word-list" id="word-cards-container">
+            </div>
+
+            <div class="action-area">
+                <button class="primary-btn" id="check-btn" onclick="startQuiz()">检验今日成果</button>
+            </div>
+        </div>
+
+        <div id="quiz-view" class="quiz-view">
+            <div class="quiz-mode-selector">
+                <div class="mode-tab active" id="mode-en-zh" onclick="switchMode('en-zh')">看英文选中文</div>
+                <div class="mode-tab" id="mode-zh-en" onclick="switchMode('zh-en')">看中文选英文</div>
+            </div>
+            <div class="quiz-progress" id="quiz-progress-text">题目 1 / 10</div>
+            <div class="quiz-question" id="quiz-question-text">word</div>
+            <div class="options-grid" id="quiz-options-container">
+            </div>
+        </div>
+
+        <div class="footer">Made By Anya</div>
+    </div>
+
+    <div class="result-overlay" id="result-modal">
+        <div class="result-box">
+            <div class="result-title">太棒了！通关成功</div>
+            <div class="result-text">今天的内容全部通过！明天也要继续坚持哦！</div>
+            <button class="primary-btn ready" style="box-shadow:0 6px 0 #FDCB6E;" onclick="closeModal()">返回列表</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. 词库数据 (共98个词)
+        const wordBank = [
+            { english: 'zero', phonetic: '/ˈzɪəroʊ/', chinese: '零' },
+            { english: 'one', phonetic: '/wʌn/', chinese: '一' },
+            { english: 'two', phonetic: '/tuː/', chinese: '二' },
+            { english: 'three', phonetic: '/θriː/', chinese: '三' },
+            { english: 'four', phonetic: '/fɔːr/', chinese: '四' },
+            { english: 'five', phonetic: '/faɪv/', chinese: '五' },
+            { english: 'six', phonetic: '/sɪks/', chinese: '六' },
+            { english: 'seven', phonetic: '/ˈsevn/', chinese: '七' },
+            { english: 'eight', phonetic: '/eɪt/', chinese: '八' },
+            { english: 'nine', phonetic: '/naɪn/', chinese: '九' },
+            { english: 'ten', phonetic: '/ten/', chinese: '十' },
+            { english: 'eleven', phonetic: '/ɪˈlevn/', chinese: '十一' },
+            { english: 'twelve', phonetic: '/twelv/', chinese: '十二' },
+            { english: 'thirteen', phonetic: '/ˌθɜːrˈtiːn/', chinese: '十三' },
+            { english: 'fourteen', phonetic: '/ˌfɔːrˈtiːn/', chinese: '十四' },
+            { english: 'fifteen', phonetic: '/ˌfɪfˈtiːn/', chinese: '十五' },
+            { english: 'sixteen', phonetic: '/ˌsɪksˈtiːn/', chinese: '十六' },
+            { english: 'seventeen', phonetic: '/ˌsevnˈtiːn/', chinese: '十七' },
+            { english: 'eighteen', phonetic: '/ˌeɪˈtiːn/', chinese: '十八' },
+            { english: 'nineteen', phonetic: '/ˌnaɪnˈtiːn/', chinese: '十九' },
+            { english: 'twenty', phonetic: '/ˈtwenti/', chinese: '二十' },
+            { english: 'thirty', phonetic: '/ˈθɜːrti/', chinese: '三十' },
+            { english: 'forty', phonetic: '/ˈfɔːrti/', chinese: '四十' },
+            { english: 'fifty', phonetic: '/ˈfɪfti/', chinese: '五十' },
+            { english: 'sixty', phonetic: '/ˈsɪksti/', chinese: '六十' },
+            { english: 'seventy', phonetic: '/ˈsevnti/', chinese: '七十' },
+            { english: 'eighty', phonetic: '/ˈeɪti/', chinese: '八十' },
+            { english: 'ninety', phonetic: '/ˈnaɪnti/', chinese: '九十' },
+            { english: 'hundred', phonetic: '/ˈhʌndrəd/', chinese: '百' },
+            { english: 'I', phonetic: '/aɪ/', chinese: '我' },
+            { english: 'You', phonetic: '/juː/', chinese: '你' },
+            { english: 'We', phonetic: '/wiː/', chinese: '我们' },
+            { english: 'They', phonetic: '/ðeɪ/', chinese: '他们' },
+            { english: 'He', phonetic: '/hiː/', chinese: '他' },
+            { english: 'She', phonetic: '/ʃiː/', chinese: '她' },
+            { english: 'It', phonetic: '/ɪt/', chinese: '它' },
+            { english: 'my', phonetic: '/maɪ/', chinese: '我的' },
+            { english: 'your', phonetic: '/jɔːr/', chinese: '你的' },
+            { english: 'his', phonetic: '/hɪz/', chinese: '他的' },
+            { english: 'her', phonetic: '/hɜːr/', chinese: '她的' },
+            { english: 'its', phonetic: '/ɪts/', chinese: '它的' },
+            { english: 'grandmother', phonetic: '/ˈɡrænmʌðər/', chinese: '奶奶' },
+            { english: 'grandfather', phonetic: '/ˈɡrænfɑːðər/', chinese: '爷爷' },
+            { english: 'mother', phonetic: '/ˈmʌðər/', chinese: '妈妈' },
+            { english: 'father', phonetic: '/ˈfɑːðər/', chinese: '爸爸' },
+            { english: 'sister', phonetic: '/ˈsɪstər/', chinese: '姐妹' },
+            { english: 'brother', phonetic: '/ˈbrʌðər/', chinese: '兄弟' },
+            { english: 'baby', phonetic: '/ˈbeɪbi/', chinese: '婴儿' },
+            { english: 'girl', phonetic: '/ɡɜːrl/', chinese: '女孩' },
+            { english: 'boy', phonetic: '/bɔɪ/', chinese: '男孩' },
+            { english: 'woman', phonetic: '/ˈwʊmən/', chinese: '女人' },
+            { english: 'man', phonetic: '/mæn/', chinese: '男人' },
+            { english: 'cook', phonetic: '/kʊk/', chinese: '厨师' },
+            { english: 'teacher', phonetic: '/ˈtiːtʃər/', chinese: '老师' },
+            { english: 'student', phonetic: '/ˈstuːdnt/', chinese: '学生' },
+            { english: 'farmer', phonetic: '/ˈfɑːrmər/', chinese: '农夫' },
+            { english: 'doctor', phonetic: '/ˈdɑːktər/', chinese: '医生' },
+            { english: 'nurse', phonetic: '/nɜːrs/', chinese: '护士' },
+            { english: 'driver', phonetic: '/ˈdraɪvər/', chinese: '司机' },
+            { english: 'head', phonetic: '/hed/', chinese: '头' },
+            { english: 'hair', phonetic: '/her/', chinese: '头发' },
+            { english: 'eye', phonetic: '/aɪ/', chinese: '眼睛' },
+            { english: 'nose', phonetic: '/noʊz/', chinese: '鼻子' },
+            { english: 'mouth', phonetic: '/maʊθ/', chinese: '嘴巴' },
+            { english: 'ear', phonetic: '/ɪr/', chinese: '耳朵' },
+            { english: 'hand', phonetic: '/hænd/', chinese: '手' },
+            { english: 'leg', phonetic: '/leɡ/', chinese: '腿' },
+            { english: 'foot', phonetic: '/fʊt/', chinese: '脚' },
+            { english: 'hat', phonetic: '/hæt/', chinese: '帽子' },
+            { english: 'glasses', phonetic: '/ˈɡlæsɪz/', chinese: '眼镜' },
+            { english: 'shirt', phonetic: '/ʃɜːrt/', chinese: '衬衫' },
+            { english: 'shorts', phonetic: '/ʃɔːrts/', chinese: '短裤' },
+            { english: 'pants', phonetic: '/pænts/', chinese: '长裤' },
+            { english: 'skirt', phonetic: '/skɜːrt/', chinese: '裙子' },
+            { english: 'dress', phonetic: '/dres/', chinese: '连衣裙' },
+            { english: 'socks', phonetic: '/sɑːks/', chinese: '袜子' },
+            { english: 'shoes', phonetic: '/ʃuːz/', chinese: '鞋子' },
+            { english: 'boots', phonetic: '/buːts/', chinese: '靴子' },
+            { english: 'bear', phonetic: '/ber/', chinese: '熊' },
+            { english: 'dog', phonetic: '/dɔːɡ/', chinese: '狗' },
+            { english: 'cat', phonetic: '/kæt/', chinese: '猫' },
+            { english: 'bird', phonetic: '/bɜːrd/', chinese: '鸟' },
+            { english: 'rabbit', phonetic: '/ˈræbɪt/', chinese: '兔' },
+            { english: 'frog', phonetic: '/frɔːɡ/', chinese: '青蛙' },
+            { english: 'fish', phonetic: '/fɪʃ/', chinese: '鱼' },
+            { english: 'chicken', phonetic: '/ˈtʃɪkɪn/', chinese: '鸡' },
+            { english: 'turtle', phonetic: '/ˈtɜːrtl/', chinese: '乌龟' },
+            { english: 'lion', phonetic: '/ˈlaɪən/', chinese: '狮子' },
+            { english: 'tiger', phonetic: '/ˈtaɪɡər/', chinese: '虎' },
+            { english: 'monkey', phonetic: '/ˈmʌŋki/', chinese: '猴子' },
+            { english: 'giraffe', phonetic: '/dʒəˈræf/', chinese: '长颈鹿' },
+            { english: 'fox', phonetic: '/fɑːks/', chinese: '狐狸' },
+            { english: 'zebra', phonetic: '/ˈziːbrə/', chinese: '斑马' },
+            { english: 'pig', phonetic: '/pɪɡ/', chinese: '猪' },
+            { english: 'elephant', phonetic: '/ˈelɪfənt/', chinese: '大象' }
+        ];
+
+        // 2. 状态变量
+        let todayWords = [];
+        let learnedStatus = {};
+        let quizMode = 'en-zh';
+        let currentQuizIndex = 0;
+        let quizList = [];
+
+        // 3. 日期获取
+        const dateObj = new Date();
+        const dateString = `${dateObj.getFullYear()}年${String(dateObj.getMonth() + 1).padStart(2, '0')}月${String(dateObj.getDate()).padStart(2, '0')}日`;
+        document.getElementById('current-date').innerText = dateString;
+
+        const dateKey = `${dateObj.getFullYear()}-${dateObj.getMonth() + 1}-${dateObj.getDate()}`;
+
+        function getSeedFromDate() {
+            let hash = 0;
+            for (let i = 0; i < dateKey.length; i++) {
+                hash = dateKey.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return Math.abs(hash);
+        }
+
+        function seededShuffle(array, seed) {
+            let m = array.length, t, i;
+            while (m) {
+                i = Math.floor(seededPseudoRandom(seed++) * m--);
+                t = array[m];
+                array[m] = array[i];
+                array[i] = t;
+            }
+            return array;
+        }
+
+        function seededPseudoRandom(seed) {
+            let x = Math.sin(seed++) * 10000;
+            return x - Math.floor(x);
+        }
+
+        // 4. 初始化应用
+        function initApp() {
+            const bankCopy = [...wordBank];
+            const seed = getSeedFromDate();
+            const shuffledBank = seededShuffle(bankCopy, seed);
+            todayWords = shuffledBank.slice(0, 10);
+
+            const savedStatus = localStorage.getItem(`learned_${dateKey}`);
+            if (savedStatus) {
+                learnedStatus = JSON.parse(savedStatus);
+            } else {
+                todayWords.forEach(w => learnedStatus[w.english] = false);
+            }
+
+            renderWordCards();
+            updateStats();
+        }
+
+        // 5. 渲染单词卡片（添加刮刮乐折叠机制）
+        function renderWordCards() {
+            const container = document.getElementById('word-cards-container');
+            container.innerHTML = '';
+
+            todayWords.forEach(word => {
+                const isLearned = learnedStatus[word.english];
+                const card = document.createElement('div');
+                card.className = `word-card ${isLearned ? 'learned' : ''}`;
+
+                // 点击整个卡片可以切换中文释义的展开与隐藏
+                card.onclick = (e) => {
+                    card.classList.toggle('show-zh');
+                };
+
+                card.innerHTML = `
+                    <div class="card-main">
+                        <div class="word-info">
+                            <div class="word-eng">${word.english}</div>
+                            <div class="word-pho">${word.phonetic}</div>
+                        </div>
+                        <button class="status-btn">${isLearned ? '已会' : '标记已会'}</button>
+                    </div>
+                    <div class="word-zh-detail">${word.chinese}</div>
+                `;
+
+                // 阻止按钮的点击事件向上冒泡，防止点击按钮时错误触发卡片收起/展开
+                const btn = card.querySelector('.status-btn');
+                btn.onclick = (e) => {
+                    e.stopPropagation();
+                    toggleWordStatus(word.english);
+                };
+
+                container.appendChild(card);
+            });
+        }
+
+        // 6. 切换已会状态
+        function toggleWordStatus(eng) {
+            learnedStatus[eng] = !learnedStatus[eng];
+            localStorage.setItem(`learned_${dateKey}`, JSON.stringify(learnedStatus));
+            renderWordCards();
+            updateStats();
+        }
+
+        // 7. 更新顶栏看板数据
+        function updateStats() {
+            let learnedCount = 0;
+            todayWords.forEach(w => {
+                if (learnedStatus[w.english]) learnedCount++;
+            });
+
+            const unlearnedCount = 10 - learnedCount;
+            document.getElementById('count-learned').innerText = learnedCount;
+            document.getElementById('count-unlearned').innerText = unlearnedCount;
+
+            const checkBtn = document.getElementById('check-btn');
+            if (unlearnedCount === 0) {
+                checkBtn.classList.add('ready');
+                checkBtn.disabled = false;
+            } else {
+                checkBtn.classList.remove('ready');
+                checkBtn.disabled = true;
+            }
+        }
+
+        // 8. 进入检验模式
+        function startQuiz() {
+            document.getElementById('learning-view').style.display = 'none';
+            document.getElementById('quiz-view').style.display = 'flex';
+
+            quizList = [...todayWords].sort(() => Math.random() - 0.5);
+            currentQuizIndex = 0;
+            showQuestion();
+        }
+
+        // 切换检验模式
+        function switchMode(mode) {
+            if (quizMode === mode) return;
+            quizMode = mode;
+            document.getElementById('mode-en-zh').classList.toggle('active', mode === 'en-zh');
+            document.getElementById('mode-zh-en').classList.toggle('active', mode === 'zh-en');
+            showQuestion();
+        }
+
+        // 9. 渲染检验题目
+        function showQuestion() {
+            if (currentQuizIndex >= quizList.length) {
+                document.getElementById('result-modal').style.display = 'flex';
+                return;
+            }
+
+            document.getElementById('quiz-progress-text').innerText = `题目 ${currentQuizIndex + 1} / 10`;
+            const currentWord = quizList[currentQuizIndex];
+
+            if (quizMode === 'en-zh') {
+                document.getElementById('quiz-question-text').innerText = currentWord.english;
+            } else {
+                document.getElementById('quiz-question-text').innerText = currentWord.chinese;
+            }
+
+            let distractors = wordBank.filter(w => w.english !== currentWord.english);
+            distractors = distractors.sort(() => Math.random() - 0.5).slice(0, 3);
+
+            let options = [currentWord, ...distractors].sort(() => Math.random() - 0.5);
+
+            const optionsContainer = document.getElementById('quiz-options-container');
+            optionsContainer.innerHTML = '';
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+
+                if (quizMode === 'en-zh') {
+                    btn.innerText = opt.chinese;
+                } else {
+                    btn.innerText = opt.english;
+                }
+
+                btn.onclick = () => handleAnswer(btn, opt.english === currentWord.english);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // 10. 判断选择正误
+        let isAnswering = false;
+        function handleAnswer(selectedBtn, isCorrect) {
+            if (isAnswering) return;
+            isAnswering = true;
+
+            const container = document.getElementById('quiz-options-container');
+            const buttons = container.getElementsByClassName('option-btn');
+
+            if (isCorrect) {
+                selectedBtn.classList.add('correct');
+                setTimeout(() => {
+                    currentQuizIndex++;
+                    showQuestion();
+                    isAnswering = false;
+                }, 800);
+            } else {
+                selectedBtn.classList.add('wrong');
+                const currentWord = quizList[currentQuizIndex];
+                Array.from(buttons).forEach(btn => {
+                    if (quizMode === 'en-zh') {
+                        if (btn.innerText === currentWord.chinese) btn.classList.add('correct');
+                    } else {
+                        if (btn.innerText === currentWord.english) btn.classList.add('correct');
+                    }
+                });
+
+                setTimeout(() => {
+                    currentQuizIndex++;
+                    showQuestion();
+                    isAnswering = false;
+                }, 1800);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('result-modal').style.display = 'none';
+            document.getElementById('quiz-view').style.display = 'none';
+            document.getElementById('learning-view').style.display = 'flex';
+        }
+
+        initApp();
+    </script>
+</body>
+
+</html>
